@@ -67,6 +67,35 @@ K2HR3_FILE_APIARG="k2hr3-apiarg"
 K2HR3_FILE_DEINIT_SH="k2hr3-k8s-deinit.sh"
 
 #
+# Utilities
+#
+check_safe_string()
+{
+	if [ -z "$1" ]; then
+		return 1
+	fi
+	case "$1" in
+		"" | -* | *[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:/@=?\&~%+-]*)
+			return 1
+			;;
+	esac
+	return 0
+}
+
+check_safe_path()
+{
+	if [ -z "$1" ]; then
+		return 1
+	fi
+	case "$1" in
+		"" | -* | .. | */.. | ../* | */../* | *[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./+-]*)
+			return 1
+			;;
+	esac
+	return 0
+}
+
+#
 # Options
 #
 func_usage()
@@ -135,12 +164,16 @@ while [ $# -ne 0 ]; do
 
 	elif echo "$1" | grep -q -i "^-rtoken$"; then
 		if [ -n "${K2HR3_ROLE_TOKEN}" ]; then
-			echo "[ERROR] ${PRGNAME} : already set role token(${K2HR3_ROLE_TOKEN})." 1>&2
+			echo "[ERROR] ${PRGNAME} : already set role token." 1>&2
 			exit 1
 		fi
 		shift
 		if [ $# -eq 0 ]; then
 			echo "[ERROR] ${PRGNAME} : -rtoken option is specified without parameter." 1>&2
+			exit 1
+		fi
+		if ! check_safe_string "$1"; then
+			echo "[ERROR] ${PRGNAME} : -rtoken option parameter contains invalid characters." 1>&2
 			exit 1
 		fi
 		K2HR3_ROLE_TOKEN="$1"
@@ -155,6 +188,10 @@ while [ $# -ne 0 ]; do
 			echo "[ERROR] ${PRGNAME} : -role option is specified without parameter." 1>&2
 			exit 1
 		fi
+		if ! check_safe_string "$1"; then
+			echo "[ERROR] ${PRGNAME} : -role option parameter($1) contains invalid characters." 1>&2
+			exit 1
+		fi
 		K2HR3_ROLE_YRN="$1"
 
 	elif echo "$1" | grep -q -i "^-host$"; then
@@ -165,6 +202,10 @@ while [ $# -ne 0 ]; do
 		shift
 		if [ $# -eq 0 ]; then
 			echo "[ERROR] ${PRGNAME} : -host option is specified without parameter." 1>&2
+			exit 1
+		fi
+		if ! check_safe_string "$1"; then
+			echo "[ERROR] ${PRGNAME} : -host option parameter($1) contains invalid characters." 1>&2
 			exit 1
 		fi
 		K2HR3_API_HOST="$1"
@@ -215,6 +256,10 @@ while [ $# -ne 0 ]; do
 			echo "[ERROR] ${PRGNAME} : -uri option is specified without parameter." 1>&2
 			exit 1
 		fi
+		if ! check_safe_string "$1"; then
+			echo "[ERROR] ${PRGNAME} : -uri option parameter($1) contains invalid characters." 1>&2
+			exit 1
+		fi
 		K2HR3_API_URI="$1"
 
 	elif echo "$1" | grep -q -i "^-volume$"; then
@@ -225,6 +270,10 @@ while [ $# -ne 0 ]; do
 		shift
 		if [ $# -eq 0 ]; then
 			echo "[ERROR] ${PRGNAME} : -volume option is specified without parameter." 1>&2
+			exit 1
+		fi
+		if ! check_safe_path "$1"; then
+			echo "[ERROR] ${PRGNAME} : -volume option parameter($1) contains invalid characters." 1>&2
 			exit 1
 		fi
 		K2HR3_VOLUME_PATH="$1"
