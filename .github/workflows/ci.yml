@@ -80,9 +80,9 @@ jobs:
               SHELLCHECK_INCLUDE_IGN_OPT="${SHELLCHECK_IGN_OPT},SC2034,SC2148"
               SHELLCHECK_EXCEPT_PATHS_CMD="| grep -v '\.sh\.' | grep -v '\.log' | grep -v '/\.git/' | grep -v '\.yaml' | grep -v '\.yml'"
               :
-              SHELLCHECK_FILES_NO_SH=$(/bin/sh -c      "grep -ril '^\#!/bin/sh' ${SHELLCHECK_TARGET_DIRS} | grep -v '\.sh' ${SHELLCHECK_EXCEPT_PATHS_CMD} | tr '\n' ' '")
-              SHELLCHECK_FILES_SH=$(/bin/sh -c         "grep -ril '^\#!/bin/sh' ${SHELLCHECK_TARGET_DIRS} | grep '\.sh'    ${SHELLCHECK_EXCEPT_PATHS_CMD} | tr '\n' ' '")
-              SHELLCHECK_FILES_INCLUDE_SH=$(/bin/sh -c "grep -Lir '^\#!/bin/sh' ${SHELLCHECK_TARGET_DIRS} | grep '\.sh'    ${SHELLCHECK_EXCEPT_PATHS_CMD} | tr '\n' ' '")
+              SHELLCHECK_FILES_NO_SH=$(/bin/sh -c      "grep -ril '^#!/bin/sh' ${SHELLCHECK_TARGET_DIRS} | grep -v '\.sh' ${SHELLCHECK_EXCEPT_PATHS_CMD} | tr '\n' ' '")
+              SHELLCHECK_FILES_SH=$(/bin/sh -c         "grep -ril '^#!/bin/sh' ${SHELLCHECK_TARGET_DIRS} | grep '\.sh'    ${SHELLCHECK_EXCEPT_PATHS_CMD} | tr '\n' ' '")
+              SHELLCHECK_FILES_INCLUDE_SH=$(/bin/sh -c "grep -Lir '^#!/bin/sh' ${SHELLCHECK_TARGET_DIRS} | grep '\.sh'    ${SHELLCHECK_EXCEPT_PATHS_CMD} | tr '\n' ' '")
               :
               if [ -n "${SHELLCHECK_FILES_NO_SH}" ]; then
                   LC_ALL=C.UTF-8 shellcheck ${SHELLCHECK_BASE_OPT} ${SHELLCHECK_IGN_OPT} ${SHELLCHECK_FILES_NO_SH}
@@ -123,7 +123,7 @@ jobs:
         # <default tag flag>:   If you want to use the created Docker image as the default image, specify "default".
         #
         imageinfo:
-          - alpine:3.24,alpine,default
+          - alpine:3.25,alpine,default
 
     #
     # Run building and pushing helper
@@ -171,13 +171,23 @@ jobs:
       # DOCKER_HUB_USERNAME and DOCKER_HUB_ACCESSTOKEN is required to read and push docker images!
       #
       - name: Set docker image build environments from secrets
+        env:
+          TMPENV_DOCKER_IMAGE_INFO:          ${{ matrix.imageinfo }}
+          TMPENV_IMAGE_NAMES:                "k2hr3.sidecar"
+          SECRET_IMAGEVAR_FILE:              ${{ secrets.IMAGETYPE_VARS_FILE }}
+          SECRET_DOCKER_HUB_ORG:             ${{ secrets.DOCKER_HUB_ORG }}
+          TMPENV_MAINTAINER:                 "antpickax"
+          SECRET_FORCE_PUSH:                 ${{ secrets.FORCE_DOCKER_PUSH }}
+
         run: |
-          echo "ENV_DOCKER_IMAGE_INFO=${{ matrix.imageinfo }}"          >> "${GITHUB_ENV}"
-          echo "ENV_IMAGE_NAMES=k2hr3.sidecar"                          >> "${GITHUB_ENV}"
-          echo "ENV_IMAGEVAR_FILE=${{ secrets.IMAGETYPE_VARS_FILE }}"   >> "${GITHUB_ENV}"
-          echo "ENV_DOCKER_HUB_ORG=${{ secrets.DOCKER_HUB_ORG }}"       >> "${GITHUB_ENV}"
-          echo "ENV_MAINTAINER=antpickax"                               >> "${GITHUB_ENV}"
-          echo "ENV_FORCE_PUSH=${{ secrets.FORCE_DOCKER_PUSH }}"        >> "${GITHUB_ENV}"
+          {
+            echo "ENV_DOCKER_IMAGE_INFO=${TMPENV_DOCKER_IMAGE_INFO}"
+            echo "ENV_IMAGE_NAMES=${TMPENV_IMAGE_NAMES}"
+            echo "ENV_IMAGEVAR_FILE=${SECRET_IMAGEVAR_FILE}"
+            echo "ENV_DOCKER_HUB_ORG=${SECRET_DOCKER_HUB_ORG}"
+            echo "ENV_MAINTAINER=${TMPENV_MAINTAINER}"
+            echo "ENV_FORCE_PUSH=${SECRET_FORCE_PUSH}"
+          } >> "${GITHUB_ENV}"
 
       #
       # Run building and pushing
